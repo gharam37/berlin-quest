@@ -1,0 +1,776 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff6e8">
+<title>Berlin Quest 🐻</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:linear-gradient(135deg,#fff1ce,#eee4ff);
+  color:#302342;
+  font-family:system-ui,-apple-system,sans-serif;
+  min-height:100vh;
+}
+main{max-width:720px;margin:auto;padding:20px 14px}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-weight:900;
+  margin-bottom:20px;
+}
+.brand{font-size:24px;color:#6643c7}
+.panel{
+  background:#fffefa;
+  padding:24px;
+  border-radius:28px;
+  box-shadow:0 10px 30px #563d7715;
+}
+.center{text-align:center}
+.bear{font-size:100px;margin:10px}
+h1{font-size:36px;line-height:1.1}
+h2{font-size:23px;line-height:1.4}
+p{line-height:1.6}
+.muted{color:#777087;font-size:14px}
+button{
+  font:inherit;
+  font-weight:750;
+  border:0;
+  border-radius:16px;
+  padding:15px;
+  cursor:pointer;
+  width:100%;
+  margin:6px 0;
+  -webkit-tap-highlight-color:transparent;
+}
+button:active{transform:scale(.98)}
+button:disabled{cursor:default}
+.primary{
+  background:#7651cf;
+  color:white;
+  box-shadow:0 4px 0 #5030a1;
+}
+.primary:disabled{opacity:.5}
+.secondary{background:#eee5ff;color:#6040ad}
+.tiles{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin:20px 0;
+}
+.tile{
+  background:#eee5ff;
+  padding:14px 5px;
+  border-radius:16px;
+  text-align:center;
+}
+.tile:nth-child(2){background:#fff0c1}
+.tile:nth-child(3){background:#dcf4e3}
+.tile strong{display:block;font-size:25px}
+.tile small{font-size:11px}
+.option{
+  background:white;
+  border:2px solid #e8e0f0;
+  text-align:left;
+  color:#302342;
+  min-height:62px;
+}
+.option.correct{
+  background:#dcf4e3;
+  border-color:#54b77e;
+  color:#17583b;
+}
+.option.wrong{
+  background:#ffe5e1;
+  border-color:#e48a83;
+  color:#9c323d;
+}
+.letter{
+  display:inline-block;
+  background:#eee5ff;
+  padding:5px 10px;
+  border-radius:9px;
+  margin-right:8px;
+}
+.progress{
+  height:13px;
+  background:#e8dff4;
+  border-radius:20px;
+  overflow:hidden;
+  margin:12px 0;
+}
+#bar{
+  height:100%;
+  background:linear-gradient(90deg,#7651cf,#ce87e9);
+  transition:width .3s;
+}
+.feedback{
+  padding:16px;
+  border-radius:16px;
+  margin:14px 0;
+  background:#fff0cc;
+}
+.feedback.success{background:#dcf4e3}
+.hint{
+  background:#f4efff;
+  border-radius:14px;
+  padding:14px;
+}
+.tag{
+  background:#eee5ff;
+  color:#6040ad;
+  padding:7px 12px;
+  border-radius:30px;
+  font-size:12px;
+  font-weight:800;
+}
+img{
+  display:block;
+  max-width:100%;
+  max-height:300px;
+  margin:15px auto;
+  border-radius:12px;
+}
+.score{
+  font-size:60px;
+  font-weight:900;
+  color:#7651cf;
+}
+details{
+  text-align:left;
+  padding:14px;
+  margin:10px 0;
+  border:1px solid #e5ddec;
+  border-radius:14px;
+}
+summary{cursor:pointer;font-weight:700}
+footer{
+  text-align:center;
+  font-size:11px;
+  color:#777087;
+  padding:24px 0;
+}
+a{color:#6643c7}
+[hidden]{display:none!important}
+.confetti{
+  position:fixed;
+  top:-20px;
+  width:10px;
+  height:14px;
+  pointer-events:none;
+  animation:fall 2s forwards;
+}
+@keyframes fall{
+  to{transform:translateY(110vh) rotate(720deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .confetti{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <span class="brand">berlinquest.</span>
+  <span class="tag">🇩🇪 Berlin edition</span>
+</header>
+
+<section id="home" class="panel center">
+  <div class="bear">🐻</div>
+  <span class="tag">YOUR CITIZENSHIP ADVENTURE</span>
+  <h1>Hallo, future<br>quiz champion!</h1>
+  <p class="muted">
+    One question at a time, one step closer
+    to German citizenship. ✨
+  </p>
+
+  <div class="tiles">
+    <div class="tile">
+      <strong>310</strong>
+      <small>Question bank</small>
+    </div>
+    <div class="tile">
+      <strong>33</strong>
+      <small>Per round</small>
+    </div>
+    <div class="tile">
+      <strong>17</strong>
+      <small>Citizenship pass</small>
+    </div>
+  </div>
+
+  <button id="start" class="primary" disabled>
+    Loading questions...
+  </button>
+
+  <button id="berlin" class="secondary" disabled>
+    🐻 Practise all 10 Berlin questions
+  </button>
+
+  <p id="status" class="muted">
+    Connecting to question bank...
+  </p>
+
+  <div id="fallback" hidden>
+    <button class="secondary" onclick="load(true)">
+      Retry connection
+    </button>
+    <p class="muted">
+      Alternatively, download the
+      <a id="dataLink">question bank</a>
+      and import it here.
+    </p>
+    <input id="import" type="file" accept=".json">
+  </div>
+
+  <div id="history"></div>
+</section>
+
+<section id="quiz" hidden>
+  <div style="display:flex;justify-content:space-between">
+    <strong id="counter"></strong>
+    <a href="#" onclick="goHome();return false;">Exit ✕</a>
+  </div>
+
+  <div class="progress">
+    <div id="bar"></div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile" id="points">⭐ 0</div>
+    <div class="tile" id="streak">🔥 0</div>
+    <div class="tile" id="timer">⏱ 00:00</div>
+  </div>
+
+  <div class="panel">
+    <span id="category" class="tag"></span>
+    <h2 id="question"></h2>
+    <img id="picture" hidden alt="Question illustration">
+    <div id="options"></div>
+
+    <button class="secondary" onclick="translate()">
+      💬 English hint
+    </button>
+    <button class="secondary" onclick="speak()">
+      🔊 Read aloud
+    </button>
+
+    <div id="translation" class="hint" hidden></div>
+    <div id="feedback" class="feedback" hidden></div>
+
+    <button id="next" class="primary" hidden>
+      Next question →
+    </button>
+  </div>
+</section>
+
+<section id="results" class="panel center" hidden>
+  <div id="trophy" style="font-size:85px">🏆</div>
+  <h1 id="resultTitle"></h1>
+  <div class="score" id="score"></div>
+  <h2 id="percentage"></h2>
+  <p id="encouragement"></p>
+
+  <div class="tiles">
+    <div class="tile">
+      <strong id="correctCount"></strong>
+      <small>Correct</small>
+    </div>
+    <div class="tile">
+      <strong id="wrongCount"></strong>
+      <small>To review</small>
+    </div>
+    <div class="tile">
+      <strong id="bestCount"></strong>
+      <small>Best streak</small>
+    </div>
+  </div>
+
+  <button class="primary" onclick="start('exam')">
+    🎲 Another 33-question round
+  </button>
+  <button id="retryMistakes" class="secondary"
+    onclick="start('review')">
+    🧠 Retry my mistakes
+  </button>
+  <button class="secondary" onclick="goHome()">
+    🏠 Back to home
+  </button>
+
+  <h2>Review your mistakes</h2>
+  <div id="review"></div>
+</section>
+
+<footer>
+  Unofficial personal practice app · BAMF catalogue
+  07.05.2025<br>
+  <a href="https://oet.bamf.de/ords/oetut/f?p=534:1">
+    Official BAMF
+  </a>
+  ·
+  <a href="https://github.com/abdullahbutt/leben-in-deutschland-test">
+    Question data: Abdullah Butt
+  </a>
+  ·
+  <a href="https://creativecommons.org/licenses/by-nc/4.0/">
+    CC BY-NC 4.0
+  </a>
+</footer>
+
+</main>
+
+<script>
+const BASE =
+  'https://raw.githubusercontent.com/abdullahbutt/leben-in-deutschland-test/html/';
+
+const DATA = BASE + 'quiz-data.json';
+const $ = id => document.getElementById(id);
+
+let bank, round=[], answers=[], mistakes=[];
+let index=0, correct=0, streak=0, best=0;
+let mode='exam', started=0, ticker;
+
+function get(key,fallback){
+  try{
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  }catch(e){return fallback}
+}
+
+function save(key,value){
+  try{
+    localStorage.setItem(key,JSON.stringify(value));
+  }catch(e){}
+}
+
+function shuffle(items){
+  const a=[...items];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function node(tag,text,cls){
+  const e=document.createElement(tag);
+  if(text!==undefined)e.textContent=text;
+  if(cls)e.className=cls;
+  return e;
+}
+
+function screen(id){
+  ['home','quiz','results'].forEach(s=>{
+    $(s).hidden=s!==id;
+  });
+  window.scrollTo(0,0);
+}
+
+function ready(data){
+  const general=data.general;
+  const berlin=data.states?.berlin?.questions ?? data.berlin;
+
+  if(!Array.isArray(general)||general.length!==300||
+     !Array.isArray(berlin)||berlin.length!==10){
+    throw new Error('Invalid question bank');
+  }
+
+  for(const q of [...general,...berlin]){
+    if(typeof q.de!=='string'||
+       !Array.isArray(q.options)||
+       q.options.length!==4||
+       !Number.isInteger(q.correct)||
+       q.correct<0||q.correct>3){
+      throw new Error('Invalid question');
+    }
+  }
+
+  bank={
+    general:general.map(q=>({...q,state:false})),
+    berlin:berlin.map(q=>({...q,state:true}))
+  };
+
+  save('berlinquest-bank',bank);
+
+  $('start').disabled=false;
+  $('berlin').disabled=false;
+  $('start').textContent='🚀 Start my 33-question quest';
+  $('status').textContent='✓ All 310 questions ready!';
+  $('fallback').hidden=true;
+  showHistory();
+}
+
+async function load(force=false){
+  $('status').textContent='Loading all 310 questions...';
+  $('start').disabled=true;
+  $('berlin').disabled=true;
+  $('fallback').hidden=true;
+
+  try{
+    const cached=get('berlinquest-bank',null);
+    if(cached&&!force){
+      ready(cached);
+      return;
+    }
+
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),20000);
+
+    try{
+      const response=await fetch(DATA,{
+        signal:controller.signal
+      });
+
+      if(!response.ok)throw new Error('Download failed');
+      ready(await response.json());
+    }finally{
+      clearTimeout(timeout);
+    }
+  }catch(e){
+    $('status').textContent=
+      'Could not connect. Please retry or import the bank.';
+    $('fallback').hidden=false;
+  }
+}
+
+$('dataLink').href=DATA;
+
+$('import').onchange=async e=>{
+  try{
+    ready(JSON.parse(await e.target.files[0].text()));
+  }catch(err){
+    $('status').textContent='Import failed: '+err.message;
+  }
+};
+
+function start(type){
+  if(!bank)return;
+  mode=type;
+
+  if(type==='exam'){
+    round=[
+      ...shuffle(bank.general).slice(0,30),
+      ...shuffle(bank.berlin).slice(0,3)
+    ];
+  }else if(type==='berlin'){
+    round=shuffle(bank.berlin);
+  }else{
+    round=shuffle(mistakes);
+  }
+
+  if(!round.length)return;
+
+  index=0;
+  correct=0;
+  streak=0;
+  best=0;
+  answers=[];
+  started=Date.now();
+
+  clearInterval(ticker);
+  ticker=setInterval(tick,1000);
+  tick();
+
+  screen('quiz');
+  render();
+}
+
+function tick(){
+  const s=Math.floor((Date.now()-started)/1000);
+  $('timer').textContent='⏱ '+
+    String(Math.floor(s/60)).padStart(2,'0')+':'+
+    String(s%60).padStart(2,'0');
+}
+
+function update(){
+  $('counter').textContent=
+    'Question '+(index+1)+' / '+round.length;
+  $('bar').style.width=
+    (answers.length/round.length*100)+'%';
+  $('points').textContent='⭐ '+correct;
+  $('streak').textContent='🔥 '+streak;
+}
+
+function render(){
+  const q=round[index];
+
+  update();
+
+  $('category').textContent=q.state
+    ?'🐻 Berlin'
+    :'🇩🇪 General knowledge';
+
+  $('question').textContent=q.de;
+  $('feedback').hidden=true;
+  $('translation').hidden=true;
+  $('next').hidden=true;
+
+  $('picture').hidden=!q.image;
+  if(q.image){
+    $('picture').src=BASE+q.image;
+  }else{
+    $('picture').removeAttribute('src');
+  }
+
+  $('options').replaceChildren();
+
+  q.options.forEach((o,i)=>{
+    const b=node('button',undefined,'option');
+    b.append(
+      node('span','ABCD'[i],'letter'),
+      document.createTextNode(o.de)
+    );
+    b.onclick=()=>choose(i);
+    $('options').append(b);
+  });
+}
+
+function choose(i){
+  if(answers.length!==index)return;
+
+  const q=round[index];
+  const ok=i===q.correct;
+
+  answers.push({q,i,ok});
+
+  if(ok){
+    correct++;
+    streak++;
+    best=Math.max(best,streak);
+  }else{
+    streak=0;
+  }
+
+  [...$('options').children].forEach((b,j)=>{
+    b.disabled=true;
+
+    if(j===q.correct){
+      b.classList.add('correct');
+      b.append(document.createTextNode(' ✓'));
+    }else if(j===i){
+      b.classList.add('wrong');
+      b.append(document.createTextNode(' ✗'));
+    }
+  });
+
+  const f=$('feedback');
+  f.className='feedback'+(ok?' success':'');
+
+  const cheers=[
+    '✨ Genau richtig!',
+    '🎉 Super gemacht!',
+    '💜 Sehr gut!',
+    '🐻 Stark!'
+  ];
+
+  f.replaceChildren(node('strong',
+    ok
+      ?streak>=5
+        ?'🔥 '+streak+' correct in a row!'
+        :cheers[(streak-1)%cheers.length]
+      :'💛 A little learning moment!'
+  ));
+
+  if(!ok){
+    f.append(node('p',
+      'Correct answer: '+q.options[q.correct].de
+    ));
+  }
+
+  if(q.exp_en||q.exp_de){
+    f.append(node('p',q.exp_en||q.exp_de));
+  }
+
+  f.hidden=false;
+
+  $('next').textContent=index===round.length-1
+    ?'🏆 See my results'
+    :'Next question →';
+
+  $('next').hidden=false;
+
+  update();
+
+  if(ok&&streak%5===0)confetti(20);
+}
+
+function translate(){
+  const q=round[index];
+  const t=$('translation');
+
+  if(!t.hidden){
+    t.hidden=true;
+    return;
+  }
+
+  t.replaceChildren(node('strong',
+    q.en||'Translation unavailable'
+  ));
+
+  q.options.forEach((o,i)=>{
+    t.append(node('p',
+      'ABCD'[i]+'. '+(o.en||'—')
+    ));
+  });
+
+  t.hidden=false;
+}
+
+function speak(){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+
+  const u=new SpeechSynthesisUtterance(round[index].de);
+  u.lang='de-DE';
+  u.rate=.9;
+  speechSynthesis.speak(u);
+}
+
+function confetti(count=50){
+  for(let i=0;i<count;i++){
+    const c=node('div',undefined,'confetti');
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=[
+      '#7651cf','#ffd36a','#5cb983','#ef899e'
+    ][i%4];
+    c.style.animationDelay=Math.random()*.6+'s';
+    document.body.append(c);
+    setTimeout(()=>c.remove(),2800);
+  }
+}
+
+function finish(){
+  clearInterval(ticker);
+
+  const total=round.length;
+  const pct=Math.round(correct/total*100);
+  const passed=mode==='exam'&&correct>=17;
+
+  mistakes=answers.filter(a=>!a.ok).map(a=>a.q);
+
+  $('score').textContent=correct+'/'+total;
+  $('percentage').textContent=pct+'% correct';
+  $('correctCount').textContent=correct;
+  $('wrongCount').textContent=total-correct;
+  $('bestCount').textContent=best;
+
+  let title,message;
+
+  if(correct===total){
+    title='PERFECT SCORE! 👑';
+    message='Not a single mistake! Your hard work is showing.';
+  }else if(pct>=90){
+    title='Absolutely brilliant!';
+    message='You are doing amazingly well. Keep it up!';
+  }else if(passed){
+    title='You passed! 🎉';
+    message='You reached the citizenship threshold. '+
+      'Keep practising for an even more comfortable margin.';
+  }else if(mode==='exam'){
+    title='Every round counts! 🌱';
+    message='You need '+(17-correct)+
+      ' more correct answers to pass. '+
+      'Mistakes are opportunities to learn!';
+  }else{
+    title='Great practice!';
+    message='Every question brings you closer to your goal.';
+  }
+
+  if(mode==='exam'){
+    message+=' Citizenship practice result: '+
+      (passed?'PASS':'NOT YET PASSED')+'.';
+
+    const h=get('berlinquest-history',[]);
+    h.unshift({
+      date:new Date().toLocaleDateString('de-DE'),
+      score:correct
+    });
+    save('berlinquest-history',h.slice(0,20));
+  }
+
+  $('resultTitle').textContent=title;
+  $('encouragement').textContent=message;
+  $('trophy').textContent=
+    correct===total?'👑':passed||pct>=75?'🏆':'🌱';
+
+  $('retryMistakes').hidden=!mistakes.length;
+  $('review').replaceChildren();
+
+  answers.filter(a=>!a.ok).forEach(a=>{
+    const d=node('details');
+    d.append(
+      node('summary',a.q.de),
+      node('p','❌ Your answer: '+a.q.options[a.i].de),
+      node('p','✅ Correct: '+a.q.options[a.q.correct].de)
+    );
+
+    if(a.q.image){
+      const img=node('img');
+      img.src=BASE+a.q.image;
+      img.alt='Question illustration';
+      d.append(img);
+    }
+
+    if(a.q.exp_en||a.q.exp_de){
+      d.append(node('p',a.q.exp_en||a.q.exp_de));
+    }
+
+    $('review').append(d);
+  });
+
+  if(!mistakes.length){
+    $('review').textContent='Nothing to review. Amazing! 💜';
+  }
+
+  screen('results');
+
+  if(passed||pct>=75)confetti();
+}
+
+function showHistory(){
+  const h=get('berlinquest-history',[]);
+  $('history').replaceChildren();
+
+  if(!h.length)return;
+
+  $('history').append(node('h3','🏅 Recent scores'));
+
+  h.slice(0,5).forEach(r=>{
+    $('history').append(node('p',
+      r.date+' — '+r.score+'/33 ('+
+      Math.round(r.score/33*100)+'%)',
+      'muted'
+    ));
+  });
+}
+
+function goHome(){
+  clearInterval(ticker);
+  showHistory();
+  screen('home');
+}
+
+$('start').onclick=()=>start('exam');
+$('berlin').onclick=()=>start('berlin');
+
+$('next').onclick=()=>{
+  if(answers.length!==index+1)return;
+
+  if(index===round.length-1){
+    finish();
+  }else{
+    index++;
+    render();
+    window.scrollTo(0,0);
+  }
+};
+
+load();
+</script>
+</body>
+</html>
