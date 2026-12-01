@@ -104,6 +104,15 @@ button:disabled{cursor:default}
   overflow:hidden;
   margin:12px 0;
 }
+#nameBox{display:flex;gap:8px;justify-content:center;margin:10px 0}
+#nameBox input{
+  padding:10px 14px;
+  border:2px solid #e5ddec;
+  border-radius:14px;
+  font:inherit;
+  min-width:0;
+}
+#greeting span{color:#7651cf}
 #bar{
   height:100%;
   background:linear-gradient(90deg,#7651cf,#ce87e9);
@@ -184,7 +193,15 @@ a{color:#6643c7}
 <section id="home" class="panel center">
   <div class="bear">🐻</div>
   <span class="tag">YOUR CITIZENSHIP ADVENTURE</span>
-  <h1>Hallo, future<br>quiz champion!</h1>
+  <h1 id="greeting">Hallo, future<br>quiz champion!</h1>
+  <div id="nameBox">
+    <input id="nameInput" maxlength="20" placeholder="What should we call you?"
+      aria-label="Your name">
+    <button class="secondary" id="saveName">Save name</button>
+  </div>
+  <p id="hello" class="muted" hidden>
+    <a href="#" id="changeName">Not you? Change name</a>
+  </p>
   <p class="muted">
     One question at a time, one step closer
     to German citizenship. ✨
@@ -377,6 +394,35 @@ function markSeen(q){
   seen.add(q.de);
   save('berlinquest-seen',[...seen]);
 }
+
+function playerName(){return get('berlinquest-name','')}
+
+function renderName(){
+  const n=playerName();
+  $('greeting').replaceChildren();
+  if(n){
+    $('greeting').append('Hallo, ',node('span',n),'!');
+  }else{
+    $('greeting').append('Hallo, future',document.createElement('br'),
+      'quiz champion!');
+  }
+  $('nameBox').hidden=!!n;
+  $('hello').hidden=!n;
+}
+
+$('saveName').onclick=()=>{
+  const v=$('nameInput').value.trim();
+  if(!v)return;
+  save('berlinquest-name',v);
+  renderName();
+};
+$('nameInput').onkeydown=e=>{if(e.key==='Enter')$('saveName').click()};
+$('changeName').onclick=e=>{
+  e.preventDefault();
+  save('berlinquest-name','');
+  $('nameInput').value='';
+  renderName();
+};
 
 function node(tag,text,cls){
   const e=document.createElement(tag);
@@ -715,7 +761,8 @@ function finish(){
     save('berlinquest-history',h.slice(0,20));
   }
 
-  $('resultTitle').textContent=title;
+  $('resultTitle').textContent=
+    playerName()?title.replace(/!?$/,', '+playerName()+'!'):title;
   $('encouragement').textContent=message;
   $('trophy').textContent=
     correct===total?'👑':passed||pct>=75?'🏆':'🌱';
@@ -773,10 +820,12 @@ function showHistory(){
 
 function goHome(){
   clearInterval(ticker);
+  renderName();
   showHistory();
   screen('home');
 }
 
+renderName();
 $('start').onclick=()=>start('exam');
 $('berlin').onclick=()=>start('berlin');
 
