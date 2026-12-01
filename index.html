@@ -607,7 +607,7 @@ const BAD=[
 const JING_GOOD=[[523,784],[523,659,784],[392,523,659,784],[659,784,988],[440,554,659,880],[523,659,523,784],[587,740,880],[784,988,1175],[262,392,523,659,784],[659,659,784,1047]];
 const JING_BAD=[[330,262],[392,311,247],[220,196],[294,262,233],[262,247,233,220],[311,277],[196,185,175],[349,277,233],[247,196],[330,294,262,220]];
 let lastPhrase='';
-function pick(a){
+function pickPhrase(a){
   let p;
   do{p=a[Math.floor(Math.random()*a.length)]}while(p===lastPhrase&&a.length>1);
   lastPhrase=p;
@@ -615,20 +615,10 @@ function pick(a){
 }
 function pickRand(a){return a[Math.floor(Math.random()*a.length)]}
 function reaction(ok){
-  const phrase=pick(pickRand(ok?GOOD:BAD));
+  const phrase=pickPhrase(pickRand(ok?GOOD:BAD));
   const j=pickRand(ok?JING_GOOD:JING_BAD);
   const types=['triangle','sine','square','sawtooth'];
   tone(j,ok?0.11:0.16,pickRand(types));
-  if(!get('berlinquest-muted',false)&&'speechSynthesis' in window){
-    try{
-      speechSynthesis.cancel();
-      const u=new SpeechSynthesisUtterance(phrase);
-      u.lang='de-DE';
-      u.pitch=ok?0.9+Math.random()*0.6:0.6+Math.random()*0.5;
-      u.rate=0.85+Math.random()*0.35;
-      speechSynthesis.speak(u);
-    }catch(e){}
-  }
   return phrase;
 }
 
