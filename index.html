@@ -577,7 +577,7 @@ function renderProgress(){
 }
 
 let audio;
-function tone(freqs,dur=0.12){
+function tone(freqs,dur=0.12,type='triangle'){
   if(get('berlinquest-muted',false))return;
   try{
     audio=audio||new (window.AudioContext||window.webkitAudioContext)();
@@ -585,7 +585,7 @@ function tone(freqs,dur=0.12){
       const o=audio.createOscillator(),g=audio.createGain();
       const t=audio.currentTime+k*dur;
       o.frequency.value=f;
-      o.type='triangle';
+      o.type=type;
       g.gain.setValueAtTime(0.15,t);
       g.gain.exponentialRampToValueAtTime(0.001,t+dur);
       o.connect(g);
@@ -594,6 +594,42 @@ function tone(freqs,dur=0.12){
       o.stop(t+dur);
     });
   }catch(e){}
+}
+
+const GOOD=[
+ ['Sehr gut!','Super gemacht!','Genau richtig!','Wunderbar!','Spitze!','Klasse!','Bravo!','Ausgezeichnet!','Fantastisch!','Yey, gut gemacht!','Yey, good job!','Das war top!','Weltklasse!','Eins a!','Mega!','Berlin ist stolz auf dich!'],
+ ['Passt scho!','Mei, des is subba!','Sakrisch guad!','Ja mei, bärig!','Des hast guad gmacht!','Gaudi pur!','Jawohl, Servus!','Aufgsperrt, Spezl!','Fei bärig!','Wunderbar, mei!','Hervorragend, Sepp!','Prost, des war richtig!']
+];
+const BAD=[
+ ['Oh nein!','Schade!','Nicht ganz!','Autsch!','Ups!','Knapp daneben!','Na ja, nächstes Mal!','Mist!','Oje!','Das war leider falsch.','Aua, das tat weh!','Nicht schlimm, weiter!'],
+ ['Ja Kruzifix!','Sapperlot!','Mei o mei!','Des war nix!','Ja leck mi am Arm!','Fei narrisch!','Hoppla, Spezl!','Des geht besser!','Ja, Herrgottsakra!','Oiso, des woar nix!','Jessas Maria!','Himmelherrgott!']
+];
+const JING_GOOD=[[523,784],[523,659,784],[392,523,659,784],[659,784,988],[440,554,659,880],[523,659,523,784],[587,740,880],[784,988,1175],[262,392,523,659,784],[659,659,784,1047]];
+const JING_BAD=[[330,262],[392,311,247],[220,196],[294,262,233],[262,247,233,220],[311,277],[196,185,175],[349,277,233],[247,196],[330,294,262,220]];
+let lastPhrase='';
+function pick(a){
+  let p;
+  do{p=a[Math.floor(Math.random()*a.length)]}while(p===lastPhrase&&a.length>1);
+  lastPhrase=p;
+  return p;
+}
+function pickRand(a){return a[Math.floor(Math.random()*a.length)]}
+function reaction(ok){
+  const phrase=pick(pickRand(ok?GOOD:BAD));
+  const j=pickRand(ok?JING_GOOD:JING_BAD);
+  const types=['triangle','sine','square','sawtooth'];
+  tone(j,ok?0.11:0.16,pickRand(types));
+  if(!get('berlinquest-muted',false)&&'speechSynthesis' in window){
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(phrase);
+      u.lang='de-DE';
+      u.pitch=ok?0.9+Math.random()*0.6:0.6+Math.random()*0.5;
+      u.rate=0.85+Math.random()*0.35;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  return phrase;
 }
 
 function mascot(face){$('mascot').textContent=face}
@@ -799,11 +835,10 @@ function choose(i){
 
   if(ok){
     mascot(streak>=4?'🤩':'🥳');
-    tone(streak>=4?[523,659,784,1047]:[523,784]);
   }else{
     mascot('🫶');
-    tone([330,262],0.18);
   }
+  const phrase=reaction(ok);
 
   if(ok){
     correct++;
@@ -833,19 +868,10 @@ function choose(i){
   const f=$('feedback');
   f.className='feedback'+(ok?' success':'');
 
-  const cheers=[
-    '✨ Genau richtig!',
-    '🎉 Super gemacht!',
-    '💜 Sehr gut!',
-    '🐻 Stark!'
-  ];
-
   f.replaceChildren(node('strong',
     ok
-      ?streak>=5
-        ?'🔥 '+streak+' correct in a row!'
-        :cheers[(streak-1)%cheers.length]
-      :'💛 A little learning moment!'
+      ?(streak>=5?'🔥 '+streak+' in a row! ':'🎉 ')+phrase
+      :'💛 '+phrase
   ));
 
   if(!ok){
