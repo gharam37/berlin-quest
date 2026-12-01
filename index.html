@@ -113,6 +113,16 @@ button:disabled{cursor:default}
   min-width:0;
 }
 #greeting span{color:#7651cf}
+.badgegrid{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.badge{
+  font-size:30px;
+  background:#fff0cc;
+  border-radius:50%;
+  width:54px;
+  height:54px;
+  line-height:54px;
+}
+.badge.locked{filter:grayscale(1);opacity:.35}
 #bar{
   height:100%;
   background:linear-gradient(90deg,#7651cf,#ce87e9);
@@ -247,6 +257,8 @@ a{color:#6643c7}
   </div>
 
   <div id="rank" class="hint"></div>
+
+  <div id="badges"></div>
 
   <div id="history"></div>
 </section>
@@ -466,6 +478,48 @@ function renderRank(){
   }else{
     box.append(node('p','Top rank reached! 🎉','muted'));
   }
+}
+
+const BADGES={
+  first:['🎯','First round','Finish any round'],
+  pass:['🎓','Citizen in the making','Pass an exam round (17+)'],
+  perfect:['👑','Flawless','Score 33/33 in an exam round'],
+  streak10:['🔥','On fire','Answer 10 in a row'],
+  berlin10:['🐻','Berliner Kind','Get all 10 Berlin questions right in one go']
+};
+
+function awardBadges(){
+  const have=get('berlinquest-badges',{});
+  const total=round.length;
+  const earned=[];
+  const give=id=>{
+    if(!have[id]){have[id]=Date.now();earned.push(id)}
+  };
+
+  give('first');
+  if(best>=10)give('streak10');
+  if(mode==='exam'&&correct>=17)give('pass');
+  if(mode==='exam'&&correct===total)give('perfect');
+  if(mode==='berlin'&&correct===total&&total===10)give('berlin10');
+
+  save('berlinquest-badges',have);
+  return earned;
+}
+
+function renderBadges(){
+  const have=get('berlinquest-badges',{});
+  const box=$('badges');
+  box.replaceChildren(node('h3','🎖️ Badges'));
+  const grid=node('div');
+  grid.className='badgegrid';
+  Object.entries(BADGES).forEach(([id,[icon,title,how]])=>{
+    const b=node('span',icon);
+    b.className='badge'+(have[id]?'':' locked');
+    b.title=title+' — '+how;
+    b.setAttribute('aria-label',title+(have[id]?' (earned)':' (locked): '+how));
+    grid.append(b);
+  });
+  box.append(grid);
 }
 
 function node(tag,text,cls){
@@ -818,6 +872,12 @@ function finish(){
     confetti(80);
   }
 
+  const newBadges=awardBadges();
+  if(newBadges.length){
+    message+=' 🎖️ New badge'+(newBadges.length>1?'s':'')+': '+
+      newBadges.map(id=>BADGES[id][0]+' '+BADGES[id][1]).join(', ')+'!';
+  }
+
   $('resultTitle').textContent=
     playerName()?playerName()+': '+title:title;
   $('encouragement').textContent=message;
@@ -879,12 +939,14 @@ function goHome(){
   clearInterval(ticker);
   renderName();
   renderRank();
+  renderBadges();
   showHistory();
   screen('home');
 }
 
 renderName();
 renderRank();
+renderBadges();
 $('start').onclick=()=>start('exam');
 $('berlin').onclick=()=>start('berlin');
 
