@@ -105,7 +105,9 @@ button:disabled{cursor:default}
   margin:12px 0;
 }
 #nameBox{display:flex;gap:8px;justify-content:center;margin:10px 0}
+#nameBox button{width:auto;margin:0;padding:10px 16px;white-space:nowrap}
 #nameBox input{
+  flex:1;
   padding:10px 14px;
   border:2px solid #e5ddec;
   border-radius:14px;
@@ -209,7 +211,7 @@ a{color:#6643c7}
   <span class="tag">YOUR CITIZENSHIP ADVENTURE</span>
   <h1 id="greeting">Hallo, future<br>quiz champion!</h1>
   <div id="nameBox">
-    <input id="nameInput" maxlength="20" placeholder="What should we call you?"
+    <input id="nameInput" maxlength="20" placeholder="Your name"
       aria-label="Your name">
     <button class="secondary" id="saveName">Save name</button>
   </div>
