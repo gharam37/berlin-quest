@@ -246,6 +246,8 @@ a{color:#6643c7}
     <input id="import" type="file" accept=".json">
   </div>
 
+  <div id="rank" class="hint"></div>
+
   <div id="history"></div>
 </section>
 
@@ -352,6 +354,7 @@ const $ = id => document.getElementById(id);
 let bank, round=[], answers=[], mistakes=[];
 let index=0, correct=0, streak=0, best=0;
 let mode='exam', started=0, ticker;
+let roundXP=0, rankedUp=-1;
 
 function get(key,fallback){
   try{
@@ -423,6 +426,47 @@ $('changeName').onclick=e=>{
   $('nameInput').value='';
   renderName();
 };
+
+const RANKS=[
+  [0,'🧳','Tourist'],
+  [100,'🚲','Zugezogener'],
+  [300,'🥨','Kiezbewohner'],
+  [600,'🐻','Berliner'],
+  [1000,'🏛️','Hauptstädter'],
+  [1500,'🇩🇪','Bürger']
+];
+
+function rankFor(xp){
+  let i=0;
+  RANKS.forEach((r,k)=>{if(xp>=r[0])i=k});
+  return i;
+}
+
+function addXP(n){
+  const xp=get('berlinquest-xp',0);
+  save('berlinquest-xp',xp+n);
+  return xp;
+}
+
+function renderRank(){
+  const xp=get('berlinquest-xp',0);
+  const i=rankFor(xp);
+  const [,icon,title]=RANKS[i];
+  const next=RANKS[i+1];
+  const box=$('rank');
+  box.replaceChildren(node('strong',icon+' '+title+' · '+xp+' XP'));
+  if(next){
+    const bar=node('div');
+    bar.className='progress';
+    const fill=node('div');
+    fill.style.cssText='height:100%;background:linear-gradient(90deg,#7651cf,#ce87e9);width:'+
+      Math.round((xp-RANKS[i][0])/(next[0]-RANKS[i][0])*100)+'%';
+    bar.append(fill);
+    box.append(bar,node('small',(next[0]-xp)+' XP to '+next[1]+' '+next[2],'muted'));
+  }else{
+    box.append(node('p','Top rank reached! 🎉','muted'));
+  }
+}
 
 function node(tag,text,cls){
   const e=document.createElement(tag);
@@ -537,6 +581,8 @@ function start(type){
   streak=0;
   best=0;
   answers=[];
+  roundXP=0;
+  rankedUp=-1;
   started=Date.now();
 
   clearInterval(ticker);
@@ -610,6 +656,11 @@ function choose(i){
     correct++;
     streak++;
     best=Math.max(best,streak);
+    const gain=10+Math.min(streak-1,5)*2;
+    const before=get('berlinquest-xp',0);
+    roundXP+=gain;
+    addXP(gain);
+    if(rankFor(before+gain)>rankFor(before))rankedUp=rankFor(before+gain);
   }else{
     streak=0;
   }
@@ -761,8 +812,14 @@ function finish(){
     save('berlinquest-history',h.slice(0,20));
   }
 
+  message+=' +'+roundXP+' XP earned.';
+  if(rankedUp>=0){
+    message+=' 🎊 New rank: '+RANKS[rankedUp][1]+' '+RANKS[rankedUp][2]+'!';
+    confetti(80);
+  }
+
   $('resultTitle').textContent=
-    playerName()?title.replace(/!?$/,', '+playerName()+'!'):title;
+    playerName()?playerName()+': '+title:title;
   $('encouragement').textContent=message;
   $('trophy').textContent=
     correct===total?'👑':passed||pct>=75?'🏆':'🌱';
@@ -821,11 +878,13 @@ function showHistory(){
 function goHome(){
   clearInterval(ticker);
   renderName();
+  renderRank();
   showHistory();
   screen('home');
 }
 
 renderName();
+renderRank();
 $('start').onclick=()=>start('exam');
 $('berlin').onclick=()=>start('berlin');
 
