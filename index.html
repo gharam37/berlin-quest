@@ -292,7 +292,7 @@ a{color:#6643c7}
     <img id="picture" hidden alt="Question illustration">
     <div id="options"></div>
 
-    <button class="secondary" onclick="translate()">
+    <button class="secondary" onclick="showHint()">
       💬 English hint
     </button>
     <button class="secondary" onclick="speak()">
@@ -869,7 +869,7 @@ function choose(i){
   if(ok&&streak%5===0)confetti(20);
 }
 
-function translate(){
+function showHint(){
   const q=round[index];
   const t=$('translation');
 
