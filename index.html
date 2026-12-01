@@ -258,6 +258,8 @@ a{color:#6643c7}
 
   <div id="rank" class="hint"></div>
 
+  <div id="progressMap" class="hint"></div>
+
   <div id="badges"></div>
 
   <div id="history"></div>
@@ -391,22 +393,22 @@ function shuffle(items){
 
 function pick(pool,n){
   let seen=new Set(get('berlinquest-seen',[]));
-  let fresh=shuffle(pool.filter(q=>!seen.has(q.de)));
+  let fresh=shuffle(pool.filter(q=>!seen.has(q.id)));
   if(fresh.length>=n)return fresh.slice(0,n);
 
   // Pool exhausted: forget this pool's history and top up with other questions
   const chosen=fresh;
-  const ids=new Set(pool.map(q=>q.de));
+  const ids=new Set(pool.map(q=>q.id));
   save('berlinquest-seen',[...seen].filter(k=>!ids.has(k)));
-  const taken=new Set(chosen.map(q=>q.de));
+  const taken=new Set(chosen.map(q=>q.id));
   return chosen.concat(
-    shuffle(pool.filter(q=>!taken.has(q.de))).slice(0,n-chosen.length)
+    shuffle(pool.filter(q=>!taken.has(q.id))).slice(0,n-chosen.length)
   );
 }
 
 function markSeen(q){
   const seen=new Set(get('berlinquest-seen',[]));
-  seen.add(q.de);
+  seen.add(q.id);
   save('berlinquest-seen',[...seen]);
 }
 
@@ -485,6 +487,8 @@ const BADGES={
   pass:['🎓','Citizen in the making','Pass an exam round (17+)'],
   perfect:['👑','Flawless','Score 33/33 in an exam round'],
   streak10:['🔥','On fire','Answer 10 in a row'],
+  daily7:['📅','Week warrior','Practise 7 days in a row'],
+  master100:['🧠','Century','Master 100 questions'],
   berlin10:['🐻','Berliner Kind','Get all 10 Berlin questions right in one go']
 };
 
@@ -501,6 +505,8 @@ function awardBadges(){
   if(mode==='exam'&&correct>=17)give('pass');
   if(mode==='exam'&&correct===total)give('perfect');
   if(mode==='berlin'&&correct===total&&total===10)give('berlin10');
+  if(get('berlinquest-daily',{count:0}).count>=7)give('daily7');
+  if(get('berlinquest-mastered',[]).length>=100)give('master100');
 
   save('berlinquest-badges',have);
   return earned;
@@ -520,6 +526,47 @@ function renderBadges(){
     grid.append(b);
   });
   box.append(grid);
+}
+
+function dayKey(d){return d.toLocaleDateString('sv-SE')}
+
+function touchDaily(){
+  const d=get('berlinquest-daily',{last:'',count:0});
+  const today=dayKey(new Date());
+  if(d.last===today)return;
+  const y=new Date();
+  y.setDate(y.getDate()-1);
+  d.count=d.last===dayKey(y)?d.count+1:1;
+  d.last=today;
+  save('berlinquest-daily',d);
+}
+
+function setMastered(q,ok){
+  const m=new Set(get('berlinquest-mastered',[]));
+  if(ok)m.add(q.id);else m.delete(q.id);
+  save('berlinquest-mastered',[...m]);
+}
+
+function renderProgress(){
+  const m=new Set(get('berlinquest-mastered',[]));
+  const d=get('berlinquest-daily',{last:'',count:0});
+  const y=new Date();
+  y.setDate(y.getDate()-1);
+  const alive=d.last===dayKey(new Date())||d.last===dayKey(y);
+  const box=$('progressMap');
+  const total=bank?bank.general.length+bank.berlin.length:310;
+  const mine=bank?[...bank.general,...bank.berlin].filter(q=>m.has(q.id)).length:m.size;
+  const bar=node('div');
+  bar.className='progress';
+  const fill=node('div');
+  fill.style.cssText='height:100%;background:linear-gradient(90deg,#7651cf,#ce87e9);width:'+
+    Math.round(mine/total*100)+'%';
+  bar.append(fill);
+  box.replaceChildren(
+    node('strong','🗺️ '+mine+' / '+total+' questions mastered'),
+    bar,
+    node('small','📅 Daily streak: '+(alive?d.count:0)+' day'+(alive&&d.count===1?'':'s'),'muted')
+  );
 }
 
 function node(tag,text,cls){
@@ -566,6 +613,7 @@ function ready(data){
   $('berlin').disabled=false;
   $('start').textContent='🚀 Start my 33-question quest';
   $('status').textContent='✓ All 310 questions ready!';
+  renderProgress();
   $('fallback').hidden=true;
   showHistory();
 }
@@ -704,6 +752,8 @@ function choose(i){
   const ok=i===q.correct;
 
   answers.push({q,i,ok});
+  touchDaily();
+  setMastered(q,ok);
   if(mode==='exam')markSeen(q);
 
   if(ok){
@@ -940,6 +990,7 @@ function goHome(){
   renderName();
   renderRank();
   renderBadges();
+  renderProgress();
   showHistory();
   screen('home');
 }
@@ -947,6 +998,7 @@ function goHome(){
 renderName();
 renderRank();
 renderBadges();
+renderProgress();
 $('start').onclick=()=>start('exam');
 $('berlin').onclick=()=>start('berlin');
 
