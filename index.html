@@ -357,6 +357,27 @@ function shuffle(items){
   return a;
 }
 
+function pick(pool,n){
+  let seen=new Set(get('berlinquest-seen',[]));
+  let fresh=shuffle(pool.filter(q=>!seen.has(q.de)));
+  if(fresh.length>=n)return fresh.slice(0,n);
+
+  // Pool exhausted: forget this pool's history and top up with other questions
+  const chosen=fresh;
+  const ids=new Set(pool.map(q=>q.de));
+  save('berlinquest-seen',[...seen].filter(k=>!ids.has(k)));
+  const taken=new Set(chosen.map(q=>q.de));
+  return chosen.concat(
+    shuffle(pool.filter(q=>!taken.has(q.de))).slice(0,n-chosen.length)
+  );
+}
+
+function markSeen(q){
+  const seen=new Set(get('berlinquest-seen',[]));
+  seen.add(q.de);
+  save('berlinquest-seen',[...seen]);
+}
+
 function node(tag,text,cls){
   const e=document.createElement(tag);
   if(text!==undefined)e.textContent=text;
@@ -454,8 +475,8 @@ function start(type){
 
   if(type==='exam'){
     round=[
-      ...shuffle(bank.general).slice(0,30),
-      ...shuffle(bank.berlin).slice(0,3)
+      ...pick(bank.general,30),
+      ...pick(bank.berlin,3)
     ];
   }else if(type==='berlin'){
     round=shuffle(bank.berlin);
@@ -537,6 +558,7 @@ function choose(i){
   const ok=i===q.correct;
 
   answers.push({q,i,ok});
+  if(mode==='exam')markSeen(q);
 
   if(ok){
     correct++;
